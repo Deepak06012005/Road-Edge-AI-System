@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ITS | Edge-AI Dashboard</title>
+    <style>
+        /* Modern Dark Theme for Project Presentation */
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #0f172a;
+            color: #f1f5f9;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        header {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0;
+            color: #38bdf8;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-size: 1.5rem;
+        }
+
+        /* V2V Alert Banner */
+        #alert-banner {
+            width: 640px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-align: center;
+            font-size: 1.2rem;
+            background-color: #1e293b;
+            border: 2px solid #334155;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Video Container */
+        .video-box {
+            position: relative;
+            width: 640px;
+            height: 640px;
+            background-color: #000;
+            border: 4px solid #334155;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        #stream {
+            width: 100%;
+            height: 100%;
+            display: none; /* Hidden until start is clicked */
+        }
+
+        /* Controls Area */
+        .controls {
+            margin-top: 25px;
+            display: flex;
+            gap: 15px;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        button:active { transform: scale(0.95); }
+
+        .btn-start { background-color: #10b981; color: white; }
+        .btn-stop { background-color: #ef4444; color: white; }
+        .btn-log { background-color: #6366f1; color: white; }
+
+        button:hover { opacity: 0.9; }
+
+        .status-dot {
+            height: 10px;
+            width: 10px;
+            background-color: #ef4444;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><span class="status-dot" id="status-dot"></span>Edge-AI Vehicle Safety System</h1>
+        <p style="color: #94a3b8; font-size: 0.9rem;">Real-Time Road Damage & V2V Alert Portal</p>
+    </header>
+
+    <div id="alert-banner">SYSTEM IDLE</div>
+
+    <div class="video-box">
+        <img id="stream" src="" alt="Live Feed">
+    </div>
+
+    <div class="controls">
+        <button class="btn-start" onclick="startSystem()">START PROCESS</button>
+        <button class="btn-stop" onclick="stopSystem()">STOP PROCESS</button>
+        <button class="btn-log" onclick="window.location.href='/download_log'">EXPORT CSV LOG</button>
+    </div>
+
+    <script>
+        const banner = document.getElementById('alert-banner');
+        const stream = document.getElementById('stream');
+        const dot = document.getElementById('status-dot');
+
+        function startSystem() {
+            fetch('/start')
+                .then(() => {
+                    stream.src = "/video_feed";
+                    stream.style.display = "block";
+                    dot.style.background = "#10b981";
+                    banner.innerText = "INITIALIZING SENSORS...";
+                });
+        }
+
+        function stopSystem() {
+            fetch('/stop')
+                .then(() => {
+                    stream.src = "";
+                    stream.style.display = "none";
+                    dot.style.background = "#ef4444";
+                    banner.style.backgroundColor = "#1e293b";
+                    banner.style.color = "white";
+                    banner.innerText = "SYSTEM STOPPED";
+                });
+        }
+
+        // Real-time Update Loop for V2V Early Detection Alerts
+        setInterval(() => {
+            if (stream.style.display === "block") {
+                fetch('/get_alerts')
+                    .then(response => response.json())
+                    .then(data => {
+                        banner.innerText = data.status + (data.distance < 999 ? ` - DISTANCE: ${data.distance}m` : "");
+                        
+                        // Update Colors based on Module Logic
+                        if (data.color === "red") {
+                            banner.style.backgroundColor = "#ef4444"; // Danger 50m
+                            banner.style.color = "white";
+                        } else if (data.color === "orange") {
+                            banner.style.backgroundColor = "#f59e0b"; // Warning 100m
+                            banner.style.color = "black";
+                        } else {
+                            banner.style.backgroundColor = "#10b981"; // Safe
+                            banner.style.color = "white";
+                        }
+                    })
+                    .catch(err => console.log("Waiting for stream..."));
+            }
+        }, 500); // Check every half-second
+    </script>
+</body>
+</html>
